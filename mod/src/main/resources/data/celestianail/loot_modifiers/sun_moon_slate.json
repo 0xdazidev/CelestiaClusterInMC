@@ -1,0 +1,27 @@
+{
+  "type": "celestianail:chance_by_table",
+  "conditions": [],
+  "item": "celestianail:before_sun_and_moon",
+  "chances": {
+    "minecraft:chests/ancient_city": 0.25,
+    "minecraft:chests/ancient_city_ice_box": 0.05,
+    "minecraft:chests/stronghold_library": 0.15,
+    "minecraft:chests/stronghold_corridor": 0.03,
+    "minecraft:chests/stronghold_crossing": 0.03,
+    "minecraft:chests/woodland_mansion": 0.10,
+    "minecraft:chests/underwater_ruin_big": 0.06,
+    "minecraft:chests/underwater_ruin_small": 0.02,
+    "minecraft:chests/buried_treasure": 0.06,
+    "minecraft:chests/shipwreck_map": 0.04,
+    "minecraft:chests/shipwreck_treasure": 0.03,
+    "minecraft:chests/jungle_temple": 0.06,
+    "minecraft:chests/desert_pyramid": 0.04,
+    "minecraft:chests/igloo_chest": 0.05,
+    "minecraft:chests/simple_dungeon": 0.03,
+    "minecraft:chests/pillager_outpost": 0.03,
+    "minecraft:chests/abandoned_mineshaft": 0.015,
+    "minecraft:chests/ruined_portal": 0.02,
+    "minecraft:chests/village/village_temple": 0.03,
+    "minecraft:chests/village/village_cartographer": 0.03
+  }
+}

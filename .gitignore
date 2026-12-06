@@ -1,0 +1,34 @@
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# Python
+__pycache__/
+*.pyc
+
+# Gradle / Forge build & runtime artifacts
+/mod/build/
+/mod/.gradle/
+/mod/run/
+/mod/release-backups/
+/mod/libs/
+/mod/mcmodsrepo/
+*.log
+
+# Raw assets & preview media outputs (not source code)
+/assets/
+/docs/video/
+/docs/videos/
+/docs/screenshots/
+/docs/renders/
+/docs/audio_preview/
+/docs/reference/

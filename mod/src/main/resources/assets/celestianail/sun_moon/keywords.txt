@@ -1,0 +1,51 @@
+# 《日月前事》里的专有名词和说法（不是原文）。一行一组，同一组的不同说法用 | 隔开；繁体、大小写、标点和空格比较时都会忽略。
+# 聊天里念到原文片段时，没有原文文件也能靠这些词认出来：一组算一个"字块"，念到的组越多，覆盖越全。
+# 在 config/celestianail/sun_moon/ 里放原文（任意 .txt，中文、英文、繁体都行）以后，会按原文逐字比对，这张表只是兜底。
+日月前事|before sun and moon|the past before the sun and moon
+白夜国馆藏|byakuyakoku collection
+原初的那一位|原初的那位|primordial one
+法涅斯|phanes
+七位恐怖大王|七位大王|七大王|七位龙王|seven sovereigns|seven terrifying sovereigns
+发着光的影子|发光的影子|四影|shining shades|shades of itself
+永恒的王座|天上永恒的王座|eternal throne|throne of the heavens
+第二个王座|第二王座|后来的第二位|second throne|second who came
+第一个王座|first throne
+世界的缩影|microcosm of the world
+蛋壳|卵壳|eggshell
+鸽子衔枝|衔枝|doves held branches|held branches
+衔枝后四十余年|衔枝的四百余年|forty years after the held branches|four hundred years after the held branches
+七个王国|七国|seven nations
+天地的创造|creation of heaven and earth
+箱舟|ark's opening|the ark
+狂欢节之年|year of jubilee
+葬火之年|funerary year
+海渊之民|people of the abyss
+黑暗的元年|黑暗的第三年|first year of darkness|third year of darkness|era of darkness
+深海的龙嗣|龙嗣|dragonheirs of the depths|dragonheirs
+千灯|thousand lanterns
+太阳的比喻|parable of the sun
+忘忧莲|忘忧莲的比喻|lethied lotus
+时间之执政|ruler of time
+卡伊洛斯|kairos
+不变世界的统领|ruler of the unchanging world
+露塔斯伊|htoratsi
+伊斯塔露|istaroth
+阿布拉克|阿倍良久|abrax
+目盲之年|year of blindness
+赫利俄斯|helios
+太阳的神车|divine chariot of the sun|chariot of the sun
+白夜|whitenight
+常夜|evernight
+目明之年|日月的元年|year of sight|first year of sun and moon
+日月的纪年|years of the sun and moon
+日月的二年|second year of sun and moon
+太阳之子|sunchild
+树的比喻|parable of the tree
+灵木|spirit tree|spirit-tree
+万王之王|sovereign of sovereigns
+常世大神|tokoyo ookami
+时刻之神|god of moments
+日月之十年|tenth year of sun and moon
+常世大神的书记|scribe of tokoyo ookami
+大日御舆|dainichi mikoshi
+渊下宫|enkanomiya

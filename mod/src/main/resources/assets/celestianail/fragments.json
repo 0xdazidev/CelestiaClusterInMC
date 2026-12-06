@@ -1,0 +1,61 @@
+{
+  "fragments": {
+    "celestia_frag_01": {
+      "home": [
+        1.5048,
+        29.8428,
+        0.7225
+      ],
+      "glow": true
+    },
+    "celestia_frag_02": {
+      "home": [
+        0.5883,
+        29.9025,
+        -1.7964
+      ],
+      "glow": true
+    },
+    "celestia_frag_03": {
+      "home": [
+        -0.7345,
+        30.1288,
+        1.6724
+      ],
+      "glow": true
+    },
+    "celestia_frag_04": {
+      "home": [
+        -1.37,
+        30.5471,
+        -0.614
+      ],
+      "glow": true
+    },
+    "celestia_frag_05": {
+      "home": [
+        1.7314,
+        28.7604,
+        1.761
+      ],
+      "glow": true
+    },
+    "celestia_frag_06": {
+      "home": [
+        2.2232,
+        28.7044,
+        -0.9994
+      ],
+      "glow": true
+    },
+    "celestia_frag_horn": {
+      "home": [
+        3.4147,
+        29.0801,
+        -0.0
+      ],
+      "glow": false
+    }
+  },
+  "note": "home = fragment centre on the broken nail, MC coords relative to the nail origin"
+}

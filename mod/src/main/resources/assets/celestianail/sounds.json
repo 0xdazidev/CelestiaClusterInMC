@@ -1,0 +1,142 @@
+{
+  "caller_lock": {
+    "subtitle": "subtitles.celestianail.caller_lock",
+    "sounds": [
+      {
+        "name": "celestianail:caller_lock"
+      }
+    ]
+  },
+  "star_appear": {
+    "subtitle": "subtitles.celestianail.star_appear",
+    "sounds": [
+      {
+        "name": "celestianail:star_appear",
+        "stream": true
+      }
+    ]
+  },
+  "charge": {
+    "subtitle": "subtitles.celestianail.charge",
+    "sounds": [
+      {
+        "name": "celestianail:charge",
+        "stream": true
+      }
+    ]
+  },
+  "reveal": {
+    "subtitle": "subtitles.celestianail.reveal",
+    "sounds": [
+      {
+        "name": "celestianail:reveal"
+      }
+    ]
+  },
+  "fall_roar": {
+    "subtitle": "subtitles.celestianail.fall_roar",
+    "sounds": [
+      {
+        "name": "celestianail:fall_roar"
+      }
+    ]
+  },
+  "sonic_boom": {
+    "subtitle": "subtitles.celestianail.sonic_boom",
+    "sounds": [
+      {
+        "name": "celestianail:sonic_boom"
+      }
+    ]
+  },
+  "impact_near": {
+    "subtitle": "subtitles.celestianail.impact",
+    "sounds": [
+      {
+        "name": "celestianail:impact_near",
+        "stream": true
+      }
+    ]
+  },
+  "impact_far": {
+    "subtitle": "subtitles.celestianail.impact",
+    "sounds": [
+      {
+        "name": "celestianail:impact_far",
+        "stream": true
+      }
+    ]
+  },
+  "rise": {
+    "subtitle": "subtitles.celestianail.rise",
+    "sounds": [
+      {
+        "name": "celestianail:rise",
+        "stream": true,
+        "attenuation_distance": 192
+      }
+    ]
+  },
+  "hover_loop": {
+    "subtitle": "subtitles.celestianail.hover",
+    "sounds": [
+      {
+        "name": "celestianail:hover_loop",
+        "stream": true,
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "sanct_glitch": {
+    "subtitle": "subtitles.celestianail.sanct_glitch",
+    "sounds": [
+      {
+        "name": "celestianail:sanct_glitch"
+      }
+    ]
+  },
+  "sanct_wind": {
+    "subtitle": "subtitles.celestianail.sanct_wind",
+    "sounds": [
+      {
+        "name": "celestianail:sanct_wind",
+        "stream": true
+      }
+    ]
+  },
+  "storm_wind": {
+    "subtitle": "subtitles.celestianail.storm_wind",
+    "sounds": [
+      {
+        "name": "celestianail:storm_wind",
+        "stream": true
+      }
+    ]
+  },
+  "tornado_roar": {
+    "subtitle": "subtitles.celestianail.tornado_roar",
+    "sounds": [
+      {
+        "name": "celestianail:tornado_roar",
+        "stream": true
+      }
+    ]
+  },
+  "rift_drone": {
+    "subtitle": "subtitles.celestianail.rift_drone",
+    "sounds": [
+      {
+        "name": "celestianail:rift_drone",
+        "stream": true
+      }
+    ]
+  },
+  "rift_slip": {
+    "subtitle": "subtitles.celestianail.rift_slip",
+    "sounds": [
+      {
+        "name": "celestianail:rift_slip"
+      }
+    ]
+  }
+}

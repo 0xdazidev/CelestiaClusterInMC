@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "celestianail:block/sanctified_sand"
+      },
+      {
+        "model": "celestianail:block/sanctified_sand",
+        "y": 90
+      },
+      {
+        "model": "celestianail:block/sanctified_sand",
+        "y": 180
+      },
+      {
+        "model": "celestianail:block/sanctified_sand",
+        "y": 270
+      }
+    ]
+  }
+}

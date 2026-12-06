@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.celestianail.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "WindowRetinaMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

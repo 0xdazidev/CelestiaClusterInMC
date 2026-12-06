@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "celestianail:block/sanctified_log"
+    },
+    "axis=z": {
+      "model": "celestianail:block/sanctified_log",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "celestianail:block/sanctified_log",
+      "x": 90,
+      "y": 90
+    }
+  }
+}
