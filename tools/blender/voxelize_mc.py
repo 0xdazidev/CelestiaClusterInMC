@@ -331,10 +331,16 @@ def build(name, offset=(0, 0, 0), cracks=0):
             vi += 4
     log(name, "atlas", AW, "x", AH)
 
+ONLY = argv[argv.index("--only") + 1].split(",") if "--only" in argv else None
 frag_info = json.load(open(os.path.join(ROOT, "fragments.json")))["fragments"]
-build("celestia_nail_complete")
-build("celestia_nail_broken", cracks=6)
+if ONLY is None or "celestia_nail_complete" in ONLY:
+    build("celestia_nail_complete")
+if ONLY is None or "celestia_nail_broken" in ONLY:
+    build("celestia_nail_broken", cracks=6)
+if ONLY is not None and "celestia_nail_73" in ONLY:
+    build("celestia_nail_73")
 for fname, info in frag_info.items():
-    h = info["home"]
-    build(fname, offset=(h[0], h[1], h[2]))
+    if ONLY is None or fname in ONLY:
+        h = info["home"]
+        build(fname, offset=(h[0], h[1], h[2]))
 log("done")

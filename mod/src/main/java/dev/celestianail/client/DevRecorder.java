@@ -73,6 +73,7 @@ public final class DevRecorder {
         final Map<Integer, String> last = new java.util.HashMap<>();
         long lastListener;              // 0 = 还没写过
         long firstCapture;              // 第一次读像素的那一帧 = 写线程的 t0
+        long nextSlot;                  // 下一个应采样的墙钟时刻
 
         Clip(String name, int fps, int w, int h, Process ff, PrintWriter sound) {
             this.name = name; this.fps = fps; this.w = w; this.h = h; this.ff = ff; this.out = ff.getOutputStream(); this.sound = sound;
@@ -250,11 +251,13 @@ public final class DevRecorder {
 
     private static void capture(Clip c) {
         long step = 1_000_000_000L / c.fps;
-        if (lastCapture != 0) {
-            long k = (frameStart - c.firstCapture + step - 1) / step;          // 不早于这一帧的第一个输出时刻
-            long slot = c.firstCapture + k * step;
-            if (slot > frameStart + frameDt * 1.5) return;                      // 下一帧来之前（帧间隔会抖，放宽到 1.5 倍）没有输出时刻：用不上
-        } else c.firstCapture = frameStart;
+        if (c.nextSlot == 0) {
+            c.firstCapture = frameStart;
+            c.nextSlot = frameStart + step;
+        } else {
+            if (frameStart + (long) (frameDt * 0.5) < c.nextSlot) return;
+            while (c.nextSlot <= frameStart) c.nextSlot += step;
+        }
         lastCapture = frameStart;
         RenderTarget rt = Minecraft.getInstance().getMainRenderTarget();
         if ((rt.width & ~1) != c.w || (rt.height & ~1) != c.h) return;   // 录的时候窗口大小变了：跳过

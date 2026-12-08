@@ -114,7 +114,7 @@ public final class NailConfigScreen {
     /** 选项分组（面板里的分类 / 小标题）。 */
     public static final String[][] GROUPS = {
             {"render", "render.nailStyle"},
-            {"strike", "strike.mode", "strike.kineticPower", "strike.descentPower"},
+            {"strike", "strike.mode", "strike.playAnimation", "strike.kineticPower", "strike.descentPower"},
             {"machine", "machine.enabled", "machine.strictness", "machine.lagCrackdown", "machine.lagBan"},
             {"disaster", "disaster.enabled", "disaster.blizzardRange", "disaster.fogRange", "disaster.desertRange", "disaster.tornadoDiameter", "disaster.tornadoHeight"},
             {"sanct", "sanct.range"},

@@ -60,6 +60,7 @@ public final class ClientSetup {
     public static void registerOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAboveAll("strike_countdown", CountdownOverlay.OVERLAY);
         event.registerAboveAll("strike_impact", ClientImpactFx.OVERLAY);
+        event.registerAboveAll("strike73_impact", ClientStrike73.OVERLAY);
         event.registerAboveAll("descent_shatter", DescentFx.OVERLAY);
         // 圣土化：透镜折射在所有界面之前（只扭曲世界画面）；彩虹弧、闪光、提示在原版暗角之上、快捷栏和血条之下
         event.registerBelowAll("sanctified_lens", SanctifiedOverlay.LENS);

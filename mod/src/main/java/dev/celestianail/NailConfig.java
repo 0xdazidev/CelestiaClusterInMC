@@ -18,8 +18,8 @@ import java.util.Locale;
 public final class NailConfig {
     private NailConfig() { }
 
-    /** 打击方式：动能打击（1550 m 高空 10 秒砸下来）/ 缓降（从天上缓缓降下，地面一路爆炸，停在悬浮高度碎裂）。 */
-    public enum StrikeMode { KINETIC, DESCENT }
+    /** 打击方式：动能打击（1550 m 高空 10 秒砸下来）/ 缓降（从天上缓缓降下，地面一路爆炸，停在悬浮高度碎裂）/ 7.3新打击模式（极速动能打击，打击后不留天钉）。 */
+    public enum StrikeMode { KINETIC, DESCENT, STRIKE_73 }
 
     /** 天钉模型：精细（原模型）/ 方块风格（体素化、16 像素一格的贴图，和 MC 的画风一致）。 */
     public enum NailStyle { DETAILED, BLOCKY }
@@ -45,11 +45,12 @@ public final class NailConfig {
     // ---- CLIENT：画面 ----
     public static final ForgeConfigSpec CLIENT_SPEC;
     public static final ForgeConfigSpec.EnumValue<NailStyle> NAIL_STYLE;
+    public static final ForgeConfigSpec.BooleanValue PLAY_ANIMATION;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
         b.push("strike");
-        STRIKE_MODE = b.comment("打击方式 / Strike mode: KINETIC = 动能打击（高空砸下）, DESCENT = 缓降（缓缓降下、地面爆炸、停在悬浮高度碎裂）")
+        STRIKE_MODE = b.comment("打击方式 / Strike mode: KINETIC = 动能打击（高空砸下）, DESCENT = 缓降（缓缓降下、地面爆炸、停在悬浮高度碎裂）, STRIKE_73 = 7.3新打击模式（极速动能打击，不留天钉）")
                 .defineEnum("mode", StrikeMode.KINETIC);
         KINETIC_POWER = b.comment("动能打击的威力（撞击能量的百分比，100 = 约 91 吨 TNT）。坑的大小、冲击波 / 击杀 / 剥树叶 / 起火的范围、震屏都按物理比例跟着变。",
                         "Kinetic strike power in percent of the impact energy; crater, blast radii, fires and shake all scale physically")
@@ -103,6 +104,10 @@ public final class NailConfig {
         NAIL_STYLE = c.comment("天钉模型 / Nail model: DETAILED = 精细（原模型）, BLOCKY = 方块风格（和我的世界的画风一致）")
                 .defineEnum("nailStyle", NailStyle.DETAILED);
         c.pop();
+        c.push("strike");
+        PLAY_ANIMATION = c.comment("播放打击动画 / Play strike animation: 在7.3新打击模式的100%必死范围内，以实时多机位运镜观看整个打击过程")
+                .define("playAnimation", true);
+        c.pop();
         CLIENT_SPEC = c.build();
     }
 
@@ -117,6 +122,7 @@ public final class NailConfig {
     public static boolean slateEnabled() { return get(SLATE_ENABLED, true); }
     public static boolean disasterEnabled() { return get(DISASTER_ENABLED, true); }
     public static NailStyle nailStyle() { return get(NAIL_STYLE, NailStyle.DETAILED); }
+    public static boolean playAnimation() { return get(PLAY_ANIMATION, true); }
 
     /** 服务器这边的威力和范围设置（服务器上的判定、伤害、地形改造用；客户端画面用 ClientConfigView.tuning()，那是服务器同步过来的值）。 */
     public static Tuning tuning() {
@@ -250,6 +256,7 @@ public final class NailConfig {
     static {
         add(new Option("render.nailStyle", Kind.ENUM, false, NAIL_STYLE, NailStyle.DETAILED, 0, 0, NailStyle.values()));
         add(new Option("strike.mode", Kind.ENUM, true, STRIKE_MODE, StrikeMode.KINETIC, 0, 0, StrikeMode.values()));
+        add(new Option("strike.playAnimation", Kind.BOOL, false, PLAY_ANIMATION, true, 0, 0, null));
         intOpt("strike.kineticPower", KINETIC_POWER, 100, 10, 1000, Unit.PERCENT, 5);
         intOpt("strike.descentPower", DESCENT_POWER, 100, 10, 1000, Unit.PERCENT, 5);
         add(new Option("machine.enabled", Kind.BOOL, true, MACHINE_ENABLED, true, 0, 0, null));

@@ -138,5 +138,49 @@
         "name": "celestianail:rift_slip"
       }
     ]
+  },
+  "strike73_launch": {
+    "subtitle": "subtitles.celestianail.strike73_launch",
+    "sounds": [
+      {
+        "name": "celestianail:strike73_launch"
+      }
+    ]
+  },
+  "strike73_portal": {
+    "subtitle": "subtitles.celestianail.strike73_portal",
+    "sounds": [
+      {
+        "name": "celestianail:strike73_portal",
+        "stream": true
+      }
+    ]
+  },
+  "strike73_fall": {
+    "subtitle": "subtitles.celestianail.strike73_fall"
+    ,
+    "sounds": [
+      {
+        "name": "celestianail:strike73_fall"
+      }
+    ]
+  },
+  "strike73_impact": {
+    "subtitle": "subtitles.celestianail.strike73_impact",
+    "sounds": [
+      {
+        "name": "celestianail:strike73_impact",
+        "stream": true
+      }
+    ]
+  },
+  "strike73_impact_far": {
+    "subtitle": "subtitles.celestianail.strike73_impact",
+    "sounds": [
+      {
+        "name": "celestianail:strike73_impact_far",
+        "stream": true
+      }
+    ]
   }
 }

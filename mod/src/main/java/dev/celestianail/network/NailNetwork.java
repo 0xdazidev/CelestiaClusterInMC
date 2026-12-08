@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class NailNetwork {
-    private static final String VERSION = "8";   // 8：碎片环的 palette 字段放得下几 KB（拔出来的方块）
+    private static final String VERSION = "10";   // 10：7.3 同步包改用 elapsedTicks 并在主线程执行
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             CelestiaNailMod.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -60,6 +60,11 @@ public final class NailNetwork {
                 .encoder(ConfigSetPacket::encode)
                 .decoder(ConfigSetPacket::decode)
                 .consumerMainThread(ConfigSetPacket::handle)
+                .add();
+        CHANNEL.messageBuilder(Strike73SyncPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(Strike73SyncPacket::encode)
+                .decoder(Strike73SyncPacket::decode)
+                .consumerMainThread(Strike73SyncPacket::handle)
                 .add();
     }
 

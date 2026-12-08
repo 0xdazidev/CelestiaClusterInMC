@@ -64,6 +64,7 @@ public final class StrikeTimeline {
     public static final double CAVE_HOVER_CLEAR = 5.0;
     /** 贯穿孔的半径（孔口一圈漏斗更宽）。 */
     public static final double SHAFT_RADIUS = 4.5;
+    public static final double SHAFT_RIM_RADIUS = 14.0;
     /** 机器重心比原地面低这么多以上才用"浅埋爆炸"（再浅的话地表的坑本来就够深）。 */
     public static final double SHALLOW_MIN = CRATER_DEPTH;
     /** 机器重心比原地面低这么多以上才用"贯穿打击 + 地下空腔"：空腔上半高 + 岩顶。 */

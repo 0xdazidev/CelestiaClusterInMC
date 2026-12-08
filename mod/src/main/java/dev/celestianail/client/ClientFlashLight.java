@@ -70,12 +70,16 @@ public final class ClientFlashLight {
             float[] d = DescentFx.light(level, pt);
             r += d[0]; g += d[1]; b += d[2];
         }
+        if (!ClientStrike73.active().isEmpty()) {
+            float[] s73 = ClientStrike73.light(pt);
+            r += s73[0]; g += s73[1]; b += s73[2];
+        }
         ur = (float) (u * 1.0 + uglow * 1.0); ug = (float) (u * 0.93 + uglow * 0.5); ub = (float) (u * 0.82 + uglow * 0.25);
         cr = (float) r; cg = (float) g; cb = (float) b; ci = (float) Math.max(Math.max(r, Math.max(g, b)), ur);
     }
 
     static void apply(float pt, int skyLevel, Vector3f colors) {
-        if (ClientStrikes.active().isEmpty() && ClientImpactFx.active().isEmpty() && !DescentFx.active()) return;
+        if (ClientStrikes.active().isEmpty() && ClientImpactFx.active().isEmpty() && !DescentFx.active() && ClientStrike73.active().isEmpty()) return;
         compute(pt);
         if (ci < 0.003f) return;
         float k = skyLevel / 15f;

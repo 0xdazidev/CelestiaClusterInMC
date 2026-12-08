@@ -54,10 +54,33 @@ public final class NailModels implements ResourceManagerReloadListener {
             mesh.render(poseStack.last(), buffers.getBuffer(RenderType.eyes(glow)),
                     LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0.2f * strength, 0.45f * strength, strength, 1f);
         }
+
+        /** 7.3 打击模式阶段 4：暖白金色过曝升华叠加层（逐渐亮成白金）。 */
+        public void renderGoldOverexpose(PoseStack poseStack, MultiBufferSource buffers, float strength) {
+            if (strength <= 0.001f) return;
+            float s = Math.min(1f, strength);
+            mesh.render(poseStack.last(), buffers.getBuffer(RenderType.eyes(texture)),
+                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, s, 0.92f * s, 0.68f * s, 1f);
+            if (glow != null) {
+                mesh.render(poseStack.last(), buffers.getBuffer(RenderType.eyes(glow)),
+                        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, s, 0.94f * s, 0.72f * s, 1f);
+            }
+        }
+
+        public void renderSolid(PoseStack poseStack, float r, float g, float b, float a) {
+            mesh.renderSolid(poseStack.last(), r, g, b, a);
+        }
+
+        public void renderRim(PoseStack poseStack,
+                              float cr, float cg, float cb, float ca,
+                              float rr, float rg, float rb, float ra,
+                              float rimPower, boolean sharpStep, float stepThreshold) {
+            mesh.renderRim(poseStack.last(), cr, cg, cb, ca, rr, rg, rb, ra, rimPower, sharpStep, stepThreshold);
+        }
     }
 
-    /** 一整套：完整版、破损版、碎片。 */
-    private record Set(Part complete, Part broken, List<Part> fragments) { }
+    /** 一整套：完整版、7.3 专属完整版、破损版、碎片。 */
+    private record Set(Part complete, Part nail73, Part broken, List<Part> fragments) { }
 
     private Set detailed, blocky;
     private boolean failed, blockyFailed;
@@ -72,14 +95,26 @@ public final class NailModels implements ResourceManagerReloadListener {
         return distance > 100 * Math.max(1f, zoom) ? DISTANT : INSTANCE;
     }
 
+    public static NailModels distant() {
+        return DISTANT;
+    }
+
     @Override
     public void onResourceManagerReload(ResourceManager manager) {
         if (this == INSTANCE) DISTANT.onResourceManagerReload(manager);
         detailed = blocky = null;
         failed = blockyFailed = false;
+        try {
+            detailed = load(manager, "");
+        } catch (Exception ex) {
+            failed = true;
+            detailed = null;
+            CelestiaNailMod.LOG.error("Failed to preload Celestia Nail models", ex);
+        }
     }
 
     public Part complete() { return set().complete(); }
+    public Part nail73() { return set().nail73(); }
     public Part broken() { return set().broken(); }
     public List<Part> fragments() { return set().fragments(); }
     public boolean ready() { ensure(); return !failed; }
@@ -90,7 +125,7 @@ public final class NailModels implements ResourceManagerReloadListener {
         if (NailConfig.nailStyle() == NailConfig.NailStyle.BLOCKY) {
             if (blocky == null && !blockyFailed) {
                 try {
-                    blocky = load("_blocky");
+                    blocky = load(Minecraft.getInstance().getResourceManager(), "_blocky");
                 } catch (Exception ex) {
                     blockyFailed = true;
                     CelestiaNailMod.LOG.error("Failed to load the blocky Celestia Nail models, using the detailed ones", ex);
@@ -104,7 +139,7 @@ public final class NailModels implements ResourceManagerReloadListener {
     private void ensure() {
         if (detailed != null || failed) return;
         try {
-            detailed = load("");
+            detailed = load(Minecraft.getInstance().getResourceManager(), "");
         } catch (Exception ex) {
             failed = true;
             detailed = null;
@@ -112,17 +147,18 @@ public final class NailModels implements ResourceManagerReloadListener {
         }
     }
 
-    private Set load(String suffix) throws java.io.IOException {
-        Part complete = part("celestia_nail_complete", suffix, true, null, false);
-        Part broken = part("celestia_nail_broken", suffix, true, null, true);
+    private Set load(ResourceManager rm, String suffix) throws java.io.IOException {
+        if (rm == null) rm = Minecraft.getInstance().getResourceManager();
+        Part complete = part(rm, "celestia_nail_complete", suffix, true, null, false);
+        Part nail73 = part(rm, "celestia_nail_73", suffix, true, null, false);
+        Part broken = part(rm, "celestia_nail_broken", suffix, true, null, true);
         List<Part> list = new ArrayList<>();
-        ResourceManager rm = Minecraft.getInstance().getResourceManager();
         try (Reader r = rm.getResourceOrThrow(CelestiaNailMod.id("fragments.json")).openAsReader()) {
             JsonObject frags = JsonParser.parseReader(r).getAsJsonObject().getAsJsonObject("fragments");
             for (Map.Entry<String, com.google.gson.JsonElement> e : frags.entrySet()) {
                 JsonObject o = e.getValue().getAsJsonObject();
                 var h = o.getAsJsonArray("home");
-                list.add(part(e.getKey(), suffix, o.get("glow").getAsBoolean(),
+                list.add(part(rm, e.getKey(), suffix, o.get("glow").getAsBoolean(),
                         new Vector3f(h.get(0).getAsFloat(), h.get(1).getAsFloat(), h.get(2).getAsFloat()), false));
             }
         }
@@ -131,27 +167,25 @@ public final class NailModels implements ResourceManagerReloadListener {
         CelestiaNailMod.LOG.info("Celestia Nail crack meshes{}: {} of {} triangles across {} layers",
                 suffix, broken.cracks().stream().mapToInt(c -> c.mesh().triangleCount()).sum(),
                 broken.mesh().triangleCount() * broken.cracks().size(), broken.cracks().size());
-        return new Set(complete, broken, List.copyOf(list));
+        return new Set(complete, nail73, broken, List.copyOf(list));
     }
 
-    private Part part(String name, String suffix, boolean glow, Vector3f home, boolean cracks) throws java.io.IOException {
+    private Part part(ResourceManager rm, String name, String suffix, boolean glow, Vector3f home, boolean cracks) throws java.io.IOException {
+        ResourceLocation original = CelestiaNailMod.id("models/entity/" + name + suffix + ".obj");
         String n = name + suffix;
-        ResourceLocation original = CelestiaNailMod.id("models/entity/" + n + ".obj");
         ResourceLocation geometry = original;
         if (!modelDirectory.isEmpty()) {
-            ResourceManager rm = Minecraft.getInstance().getResourceManager();
             ResourceLocation lod = CelestiaNailMod.id("models/entity/" + modelDirectory + n + ".obj");
             String pack = rm.getResourceOrThrow(original).sourcePackId();
             if (rm.getResource(lod).filter(resource -> resource.sourcePackId().equals(pack)).isPresent()) geometry = lod;
         }
-        ObjMesh mesh = ObjMesh.load(geometry);
+        ObjMesh mesh = ObjMesh.load(rm, geometry);
         List<CrackLayer> crackLayers = new ArrayList<>();
         if (cracks) {
-            ResourceManager manager = Minecraft.getInstance().getResourceManager();
             for (int i = 0; i < dev.celestianail.entity.NailAnomaly.CRACK_STAGES; i++) {
                 ResourceLocation texture = CelestiaNailMod.id("textures/entity/" + n + "_crack_" + i + ".png");
                 ObjMesh layerMesh = mesh;
-                try (InputStream stream = manager.getResourceOrThrow(texture).open(); NativeImage image = NativeImage.read(stream)) {
+                try (InputStream stream = rm.getResourceOrThrow(texture).open(); NativeImage image = NativeImage.read(stream)) {
                     layerMesh = mesh.withVisibleFaces(image);
                 } catch (IOException ex) {
                     CelestiaNailMod.LOG.warn("Could not read Celestia Nail crack mask {}, using the full mesh", texture, ex);

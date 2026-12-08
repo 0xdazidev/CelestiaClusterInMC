@@ -91,16 +91,28 @@ public final class StrikeManager {
     private StrikeManager() { }
 
     public static Strike start(ServerLevel level, Vec3 target) {
-        return start(level, StrikePlan.surface(target));
+        return start(level, StrikePlan.surface(target), null);
+    }
+
+    public static Strike start(ServerLevel level, Vec3 target, @javax.annotation.Nullable Player caster) {
+        return start(level, StrikePlan.surface(target), caster);
     }
 
     /**
      * 按打法开始一次打击（生电机器招来的天钉用 StrikePlan.forMachine 选打法）。
-     * 设置里选了"缓降"时改成缓降打击（DescentStrike，返回 null）：机器在高空就在机器那一层炸、天钉穿过去；埋在地下就钻洞穿下去。
-     * 只有地下的机器离基岩太近、放不下空腔时才退回动能打击。
+     * 设置里选了"缓降"时改成缓降打击（DescentStrike，返回 null）；选了"7.3新打击模式"时走 Strike73Manager（返回 null）。
      */
     public static Strike start(ServerLevel level, StrikePlan plan) {
-        if (dev.celestianail.NailConfig.strikeMode() == dev.celestianail.NailConfig.StrikeMode.DESCENT && DescentStrike.start(level, plan)) return null;
+        return start(level, plan, null);
+    }
+
+    public static Strike start(ServerLevel level, StrikePlan plan, @javax.annotation.Nullable Player caster) {
+        var mode = dev.celestianail.NailConfig.strikeMode();
+        if (mode == dev.celestianail.NailConfig.StrikeMode.DESCENT && DescentStrike.start(level, plan)) return null;
+        if (mode == dev.celestianail.NailConfig.StrikeMode.STRIKE_73) {
+            Strike73Manager.start(level, plan, caster);
+            return null;
+        }
         return startKinetic(level, plan);
     }
 

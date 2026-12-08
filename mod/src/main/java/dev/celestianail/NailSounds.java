@@ -30,6 +30,13 @@ public final class NailSounds {
     public static final RegistryObject<SoundEvent> RIFT_DRONE = reg("rift_drone");
     public static final RegistryObject<SoundEvent> RIFT_SLIP = reg("rift_slip");
 
+    /** 7.3 新打击模式音效（tools/audio/make_strike73_sounds.py 合成）。 */
+    public static final RegistryObject<SoundEvent> STRIKE73_LAUNCH = reg("strike73_launch");
+    public static final RegistryObject<SoundEvent> STRIKE73_PORTAL = reg("strike73_portal");
+    public static final RegistryObject<SoundEvent> STRIKE73_FALL = reg("strike73_fall");
+    public static final RegistryObject<SoundEvent> STRIKE73_IMPACT = reg("strike73_impact");
+    public static final RegistryObject<SoundEvent> STRIKE73_IMPACT_FAR = reg("strike73_impact_far");
+
     private NailSounds() { }
 
     private static RegistryObject<SoundEvent> reg(String name) {

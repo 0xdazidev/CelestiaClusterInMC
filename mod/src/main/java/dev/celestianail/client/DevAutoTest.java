@@ -107,6 +107,9 @@ public final class DevAutoTest {
         else if (MODE.equals("craterfix")) craterFixScenario();
         else if (MODE.equals("nailcost")) nailCostScenario();
         else if (MODE.equals("perf")) perfScenario();
+        else if (MODE.equals("strike73")) strike73Scenario();
+        else if (MODE.equals("reel_strike73")) reelStrike73Scenario(false);
+        else if (MODE.equals("reel_strike73_day")) reelStrike73Scenario(true);
         else sceneScenario();
     }
 
@@ -3138,6 +3141,212 @@ public final class DevAutoTest {
         float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
         mc.player.setYRot(yaw); mc.player.yRotO = yaw;
         mc.player.setXRot(pitch); mc.player.xRotO = pitch;
+    }
+
+    private static void strike73Scenario() {
+        at(20, mc -> {
+            cmd(mc, "celestianail clear");
+            cmd(mc, "gamemode creative");
+            cmd(mc, "time set 14000");
+            cmd(mc, "weather clear");
+            cmd(mc, "gamerule doDaylightCycle false");
+            cmd(mc, "celestianail config strike.mode STRIKE_73");
+            dev.celestianail.NailConfig.PLAY_ANIMATION.set(true);
+        });
+        at(38, mc -> mc.setScreen(dev.celestianail.client.config.NailConfigScreen.createAt(null, "strike")));
+        at(46, mc -> shot(mc, "s73_settings"));
+        at(50, mc -> {
+            mc.setScreen(null);
+            cmd(mc, "tp @s 0.5 72 0.5 0 0");
+            cmd(mc, "fill -18 62 -18 18 110 78 minecraft:air replace minecraft:bamboo");
+            cmd(mc, "fill -18 62 -18 18 110 78 minecraft:air replace minecraft:bamboo_sapling");
+        });
+        at(60, mc -> cmd(mc, "celestianail strike73 0.5 64 60.5"));
+        waitFor(61, "s73_start", mc -> !ClientStrike73.active().isEmpty());
+        waitFor(62, "s73_launch", mc -> ClientStrike73.active().stream().anyMatch(s -> s.seconds(0) >= 0.25));
+        at(63, mc -> shot(mc, "s73_01_launch"));
+        waitFor(64, "s73_burst", mc -> ClientStrike73.active().stream().anyMatch(s -> s.portalSeconds(0) >= 0.12));
+        at(65, mc -> shot(mc, "s73_02_portal_burst"));
+        waitFor(66, "s73_vortex", mc -> ClientStrike73.active().stream().anyMatch(s -> s.portalSeconds(0) >= 1.80));
+        at(67, mc -> shot(mc, "s73_03_vortex"));
+        waitFor(68, "s73_fall", mc -> ClientStrike73.active().stream().anyMatch(s -> s.portalSeconds(0) >= 3.22));
+        at(69, mc -> shot(mc, "s73_04_fall"));
+        waitFor(70, "s73_impact", mc -> ClientStrike73.active().stream().anyMatch(s -> s.portalSeconds(0) >= 3.55));
+        at(71, mc -> shot(mc, "s73_05_impact_frame"));
+        waitFor(72, "s73_pillars", mc -> ClientStrike73.active().stream().anyMatch(s -> s.portalSeconds(0) >= 4.28));
+        at(73, mc -> shot(mc, "s73_06_pillars"));
+        waitFor(74, "s73_vanished", mc -> ClientStrike73.active().stream().anyMatch(s -> s.portalSeconds(0) >= 5.60));
+        at(75, mc -> {
+            shot(mc, "s73_07_vanished");
+            int nails = 0;
+            if (mc.level != null) {
+                for (var e : mc.level.entitiesForRendering()) {
+                    if (e instanceof dev.celestianail.entity.CelestiaNailEntity) nails++;
+                }
+            }
+            CelestiaNailMod.LOG.info("AUTOTEST strike73 check: nailEntities={}, countdownActive={}",
+                    nails, !ClientStrikes.active().isEmpty());
+        });
+        at(85, mc -> {
+            CelestiaNailMod.LOG.info("AUTOTEST DONE");
+            mc.stop();
+        });
+    }
+
+    private static void reelStrike73Scenario(boolean day) {
+        net.minecraft.world.phys.Vec3[] t1 = new net.minecraft.world.phys.Vec3[1];
+        net.minecraft.world.phys.Vec3[] t2 = new net.minecraft.world.phys.Vec3[1];
+        net.minecraft.world.phys.Vec3[] t3 = new net.minecraft.world.phys.Vec3[1];
+
+        at(20, mc -> {
+            recSetup(mc);
+            cmd(mc, "celestianail clear");
+            cmd(mc, "gamemode creative");
+            cmd(mc, day ? "time set 6000" : "time set 18000");
+            cmd(mc, "weather clear");
+            cmd(mc, "gamerule doDaylightCycle false");
+            cmd(mc, "gamerule doWeatherCycle false");
+            cmd(mc, "gamerule mobGriefing true");
+            cmd(mc, "gamerule doFireTick false");
+            cmd(mc, "celestianail config strike.mode STRIKE_73");
+            cmd(mc, "celestianail config strike.kineticPower 100");
+            dev.celestianail.NailConfig.PLAY_ANIMATION.set(true);
+            cmd(mc, "item replace entity @s weapon.mainhand with celestianail:nail_caller");
+        });
+
+        // 片段一：s73_cinematic（必死范围近景实时运镜视角）
+        at(25, mc -> {
+            flying(mc, true);
+            cmd(mc, "tp @s 49.5 110 60.5");
+            cmd(mc, "celestianail findland 49 109");
+        });
+        waitFor(45, "s73_c1_ready", mc -> mc.level != null
+                && (day ? Math.abs(mc.level.getDayTime() % 24000 - 6000) < 1000
+                        : mc.level.getDayTime() % 24000 >= 17000)
+                && dev.celestianail.command.NailCommand.lastTarget() != null
+                && mc.level.hasChunk(3, 3) && mc.level.hasChunk(3, 6));
+        at(50, mc -> {
+            var last = dev.celestianail.command.NailCommand.lastTarget();
+            double tx = last != null ? last.x : 49.5;
+            double ty = last != null ? last.y : 70.0;
+            double tz = last != null ? last.z : 109.5;
+            t1[0] = new net.minecraft.world.phys.Vec3(tx, ty, tz);
+            double px = tx, pz = tz - 48.0;
+            int gx = (int) Math.floor(px), gz = (int) Math.floor(pz);
+            int surfY = (int) Math.round(ty);
+            var srv = mc.getSingleplayerServer();
+            if (srv != null) {
+                var sl = srv.overworld();
+                int h1 = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz);
+                int h2 = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, gx, gz);
+                surfY = Math.max(h1, h2);
+            } else if (mc.level != null) {
+                int h1 = mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz);
+                int h2 = mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, gx, gz);
+                surfY = Math.max(h1, h2);
+            }
+            cmd(mc, String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", gx - 1, surfY - 1, gz - 1, gx + 1, surfY - 1, gz + 1));
+            cmd(mc, String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air replace #minecraft:leaves", gx - 6, surfY, gz - 6, gx + 6, surfY + 12, gz + 6));
+            cmd(mc, String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air replace #minecraft:logs", gx - 6, surfY, gz - 6, gx + 6, surfY + 12, gz + 6));
+            cmd(mc, String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air replace minecraft:bamboo", gx - 6, surfY, gz - 6, gx + 6, surfY + 12, gz + 6));
+            flying(mc, false);
+            cmd(mc, String.format(java.util.Locale.ROOT, "tp @s %.2f %.2f %.2f facing %.2f %.2f %.2f", px, surfY + 0.2, pz, tx, ty + 8.0, tz));
+        });
+        rec(90, "s73_cinematic");
+        at(100, mc -> {
+            var p = t1[0];
+            cmd(mc, String.format(java.util.Locale.ROOT, "celestianail strike73 %.2f %.2f %.2f", p.x, p.y, p.z));
+        });
+        recStop(270);
+        at(271, mc -> {
+            int nails = 0;
+            if (mc.level != null) {
+                for (var e : mc.level.entitiesForRendering()) {
+                    if (e instanceof dev.celestianail.entity.CelestiaNailEntity) nails++;
+                }
+            }
+            CelestiaNailMod.LOG.info("AUTOTEST strike73 check: nailEntities={}, countdownActive={}",
+                    nails, !ClientStrikes.active().isEmpty());
+            var server = mc.getSingleplayerServer();
+            if (server != null && t1[0] != null) {
+                var site = net.minecraft.core.BlockPos.containing(t1[0]);
+                var level = server.overworld();
+                var type = net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
+                int center = level.getHeight(type, site.getX(), site.getZ());
+                int shoulder = level.getHeight(type, site.getX() + 15, site.getZ());
+                CelestiaNailMod.LOG.info("AUTOTEST strike73 shaft: targetY={}, centerY={}, shoulderY={}",
+                        site.getY(), center, shoulder);
+            }
+        });
+
+        // 片段二：s73_mid_angle（中距 ~72 格侧面低仰角旁观视角）
+        at(280, mc -> {
+            dev.celestianail.NailConfig.PLAY_ANIMATION.set(false);
+            cmd(mc, "gamemode spectator");
+            cmd(mc, "tp @s 49.5 115 200");
+            cmd(mc, "celestianail findland 49 260");
+        });
+        waitFor(300, "s73_c2_ready", mc -> mc.level != null
+                && dev.celestianail.command.NailCommand.lastTarget() != null
+                && t1[0] != null
+                && dev.celestianail.command.NailCommand.lastTarget().distanceToSqr(t1[0]) > 400.0);
+        at(305, mc -> {
+            var last = dev.celestianail.command.NailCommand.lastTarget();
+            double tx = last != null ? last.x : 49.5;
+            double ty = last != null ? last.y : 70.0;
+            double tz = last != null ? last.z : 260.5;
+            t2[0] = new net.minecraft.world.phys.Vec3(tx, ty, tz);
+            cmd(mc, String.format(java.util.Locale.ROOT, "tp @s %.2f %.2f %.2f facing %.2f %.2f %.2f",
+                    tx + 62.0, ty + 14.0, tz - 36.0, tx, ty + 14.0, tz));
+        });
+        rec(345, "s73_mid_angle");
+        at(355, mc -> {
+            var p = t2[0];
+            cmd(mc, String.format(java.util.Locale.ROOT, "celestianail strike73 nohand %.2f %.2f %.2f", p.x, p.y, p.z));
+        });
+        recStop(515);
+
+        // 片段三：高空旁观，留出从地表到冲天光柱顶部的构图空间。
+        at(525, mc -> {
+            cmd(mc, "tp @s 220.5 130 60");
+            cmd(mc, "celestianail findland 220 120");
+        });
+        waitFor(545, "s73_c3_ready", mc -> mc.level != null
+                && dev.celestianail.command.NailCommand.lastTarget() != null
+                && t2[0] != null
+                && dev.celestianail.command.NailCommand.lastTarget().distanceToSqr(t2[0]) > 400.0);
+        at(550, mc -> {
+            var last = dev.celestianail.command.NailCommand.lastTarget();
+            double tx = last != null ? last.x : 220.5;
+            double ty = last != null ? last.y : 70.0;
+            double tz = last != null ? last.z : 120.5;
+            t3[0] = new net.minecraft.world.phys.Vec3(tx, ty, tz);
+            cmd(mc, String.format(java.util.Locale.ROOT, "tp @s %.2f %.2f %.2f 0 -24", tx, ty + 65.0, tz - 205.0));
+        });
+        rec(590, "s73_observer");
+        at(600, mc -> {
+            var p = t3[0];
+            cmd(mc, String.format(java.util.Locale.ROOT, "celestianail strike73 %.2f %.2f %.2f", p.x, p.y, p.z));
+        });
+        at(658, mc -> {
+            lockRot = null; pan = null; tracking = false;
+            glideStart = 0;
+            glide = new float[]{0f, 0f, 0f, 6f, 0.85f};
+        });
+        at(690, mc -> {
+            glideStart = 0;
+            glide = new float[]{0f, 0f, 0f, -16f, 0.43f};
+        });
+        at(725, mc -> {
+            glideStart = 0;
+            glide = new float[]{0f, 0f, 0f, 11f, 0.56f};
+        });
+        recStop(770);
+        at(780, mc -> {
+            dev.celestianail.NailConfig.PLAY_ANIMATION.set(true);
+            CelestiaNailMod.LOG.info("AUTOTEST DONE");
+            mc.stop();
+        });
     }
 
     @SubscribeEvent

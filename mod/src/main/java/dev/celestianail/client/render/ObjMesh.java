@@ -1,11 +1,19 @@
 package dev.celestianail.client.render;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -39,11 +47,16 @@ public final class ObjMesh {
     }
 
     public static ObjMesh load(ResourceLocation location) throws IOException {
-        Resource resource = Minecraft.getInstance().getResourceManager().getResourceOrThrow(location);
+        return load(Minecraft.getInstance().getResourceManager(), location);
+    }
+
+    public static ObjMesh load(ResourceManager manager, ResourceLocation location) throws IOException {
+        Resource resource = manager.getResourceOrThrow(location);
         List<float[]> v = new ArrayList<>();
         List<float[]> vt = new ArrayList<>();
         List<float[]> vn = new ArrayList<>();
-        List<Float> out = new ArrayList<>(1 << 16);
+        float[] buf = new float[1 << 16];
+        int len = 0;
         int tris = 0;
         try (BufferedReader reader = resource.openAsReader()) {
             String line;
@@ -57,23 +70,24 @@ public final class ObjMesh {
                     case "f" -> {
                         if (p.length != 4 && p.length != 5) throw new IOException("face is not a triangle or quad in " + location + ": " + line);
                         tris += p.length - 3;
+                        if (len + FLOATS_PER_FACE > buf.length) {
+                            buf = Arrays.copyOf(buf, buf.length << 1);
+                        }
                         for (int k = 1; k <= 4; k++) {
                             String[] idx = p[Math.min(k, p.length - 1)].split("/");
                             float[] pos = v.get(index(idx[0], v.size()));
                             float[] uv = idx.length > 1 && !idx[1].isEmpty() ? vt.get(index(idx[1], vt.size())) : new float[]{0, 0};
                             float[] n = idx.length > 2 ? vn.get(index(idx[2], vn.size())) : new float[]{0, 1, 0};
-                            out.add(pos[0]); out.add(pos[1]); out.add(pos[2]);
-                            out.add(uv[0]); out.add(uv[1]);
-                            out.add(n[0]); out.add(n[1]); out.add(n[2]);
+                            buf[len++] = pos[0]; buf[len++] = pos[1]; buf[len++] = pos[2];
+                            buf[len++] = uv[0]; buf[len++] = uv[1];
+                            buf[len++] = n[0]; buf[len++] = n[1]; buf[len++] = n[2];
                         }
                     }
                     default -> { }
                 }
             }
         }
-        float[] data = new float[out.size()];
-        for (int i = 0; i < data.length; i++) data[i] = out.get(i);
-        return new ObjMesh(data, tris);
+        return new ObjMesh(Arrays.copyOf(buf, len), tris);
     }
 
     private static float f(String s) {
@@ -137,5 +151,56 @@ public final class ObjMesh {
             consumer.vertex(position.x, position.y, position.z, r, g, b, a, data[i + 3], data[i + 4],
                     packedOverlay, packedLight, normal.x, normal.y, normal.z);
         }
+    }
+
+    /** 实时 3D 纯色剪影（POSITION_COLOR，用于黑白/紫黄错位高反差冲击帧）。 */
+    public void renderSolid(PoseStack.Pose pose, float r, float g, float b, float a) {
+        if (a <= 0.002f) return;
+        Matrix4f m = pose.pose();
+        Vector4f p = new Vector4f();
+        BufferBuilder bb = Tesselator.getInstance().getBuilder();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        bb.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (int i = 0; i < data.length; i += FLOATS_PER_VERTEX) {
+            m.transform(p.set(data[i], data[i + 1], data[i + 2], 1f));
+            bb.vertex(p.x, p.y, p.z).color(r, g, b, a).endVertex();
+        }
+        BufferUploader.drawWithShader(bb.end());
+    }
+
+    /** 实时 3D 菲涅尔轮廓描边（用于动漫二值化线稿轮廓与落地金色逆光描边）。 */
+    public void renderRim(PoseStack.Pose pose,
+                          float coreR, float coreG, float coreB, float coreA,
+                          float rimR, float rimG, float rimB, float rimA,
+                          float rimPower, boolean sharpStep, float stepThreshold) {
+        Matrix4f m = pose.pose();
+        Matrix3f nm = pose.normal();
+        Vector4f p = new Vector4f();
+        Vector3f norm = new Vector3f();
+        BufferBuilder bb = Tesselator.getInstance().getBuilder();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        bb.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (int i = 0; i < data.length; i += FLOATS_PER_VERTEX) {
+            m.transform(p.set(data[i], data[i + 1], data[i + 2], 1f));
+            nm.transform(norm.set(data[i + 5], data[i + 6], data[i + 7]));
+            float lenV = (float) Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z) + 1e-6f;
+            float lenN = norm.length() + 1e-6f;
+            float dot = Math.abs((norm.x * (-p.x) + norm.y * (-p.y) + norm.z * (-p.z)) / (lenV * lenN));
+            float rim = Math.max(0f, Math.min(1f, 1.0f - dot));
+            float f;
+            if (sharpStep) {
+                f = (rim - stepThreshold) / 0.14f;
+                f = f < 0f ? 0f : (f > 1f ? 1f : f);
+                f = f * f * (3f - 2f * f);
+            } else {
+                f = (float) Math.pow(rim, rimPower);
+            }
+            float cr = coreR + (rimR - coreR) * f;
+            float cg = coreG + (rimG - coreG) * f;
+            float cb = coreB + (rimB - coreB) * f;
+            float ca = coreA + (rimA - coreA) * f;
+            bb.vertex(p.x, p.y, p.z).color(cr, cg, cb, ca).endVertex();
+        }
+        BufferUploader.drawWithShader(bb.end());
     }
 }

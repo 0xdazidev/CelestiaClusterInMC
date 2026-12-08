@@ -60,6 +60,14 @@ public final class NailCommand {
                         .then(Commands.literal("target").executes(c -> strikeTarget == null ? 0 : strike(c, strikeTarget)))
                         .then(Commands.argument("pos", Vec3Argument.vec3())
                                 .executes(c -> strike(c, Vec3Argument.getVec3(c, "pos")))))
+                .then(Commands.literal("strike73")
+                        .executes(c -> strike73(c, null, true))
+                        .then(Commands.literal("nohand")
+                                .executes(c -> strike73(c, null, false))
+                                .then(Commands.argument("pos", Vec3Argument.vec3())
+                                        .executes(c -> strike73(c, Vec3Argument.getVec3(c, "pos"), false))))
+                        .then(Commands.argument("pos", Vec3Argument.vec3())
+                                .executes(c -> strike73(c, Vec3Argument.getVec3(c, "pos"), true))))
                 .then(Commands.literal("teststrike").executes(NailCommand::testStrike))
                 // 缓降打击（不管设置里选的哪种打击方式）：不给坐标就打玩家 +Z 80 格处
                 .then(Commands.literal("descent")
@@ -197,9 +205,34 @@ public final class NailCommand {
         level.getChunk(x >> 4, z >> 4);
         int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         strikeTarget = new Vec3(x + 0.5, y, z + 0.5);
-        dev.celestianail.strike.StrikeManager.start(level, strikeTarget);
+        net.minecraft.world.entity.player.Player caster = src.getEntity() instanceof net.minecraft.world.entity.player.Player p ? p : null;
+        dev.celestianail.strike.StrikeManager.start(level, strikeTarget, caster);
         src.sendSuccess(() -> Component.literal("Celestia strike called at " + x + " " + y + " " + z), true);
         return 1;
+    }
+
+    /** 7.3 新打击模式：不给坐标时打在玩家视线前方 60 格的地面上。 */
+    private static int strike73(CommandContext<CommandSourceStack> ctx, Vec3 pos, boolean withHand) {
+        CommandSourceStack src = ctx.getSource();
+        ServerLevel level = src.getLevel();
+        if (pos == null) {
+            Vec3 look = src.getEntity() != null ? src.getEntity().getLookAngle() : new Vec3(0, 0, 1);
+            Vec3 flat = new Vec3(look.x, 0, look.z);
+            flat = flat.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : flat.normalize();
+            pos = src.getPosition().add(flat.scale(60));
+        }
+        int x = (int) Math.floor(pos.x), z = (int) Math.floor(pos.z);
+        level.getChunk(x >> 4, z >> 4);
+        int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        strikeTarget = new Vec3(x + 0.5, y, z + 0.5);
+        net.minecraft.world.entity.player.Player caster = withHand && src.getEntity() instanceof net.minecraft.world.entity.player.Player p ? p : null;
+        dev.celestianail.strike.Strike73Manager.start(level, strikeTarget, caster);
+        src.sendSuccess(() -> Component.literal("Celestia 7.3 strike called at " + x + " " + y + " " + z), true);
+        return 1;
+    }
+
+    public static Vec3 lastTarget() {
+        return strikeTarget;
     }
 
     private static Vec3 strikeTarget;

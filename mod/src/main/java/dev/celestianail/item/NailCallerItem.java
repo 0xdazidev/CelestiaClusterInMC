@@ -35,9 +35,11 @@ public class NailCallerItem extends Item {
         Vec3 p = hit.getLocation();
         int x = (int) Math.floor(p.x), z = (int) Math.floor(p.z);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        StrikeManager.start((ServerLevel) level, new Vec3(x + 0.5, y, z + 0.5));
+        StrikeManager.start((ServerLevel) level, new Vec3(x + 0.5, y, z + 0.5), player);
         player.getCooldowns().addCooldown(this, 40);
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), dev.celestianail.NailSounds.CALLER_LOCK.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        if (dev.celestianail.NailConfig.strikeMode() != dev.celestianail.NailConfig.StrikeMode.STRIKE_73) {
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), dev.celestianail.NailSounds.CALLER_LOCK.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        }
         player.displayClientMessage(Component.translatable("message.celestianail.target_locked", x, y, z), true);
         return InteractionResultHolder.consume(stack);
     }
