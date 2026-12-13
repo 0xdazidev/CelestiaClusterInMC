@@ -51,7 +51,7 @@ public final class ClientStrike73 {
         private final UUID casterUuid;
         private final Vec3 castPos;
         private final float castYaw;
-        boolean launchPlayed, portalPlayed, fallPlayed, impactPlayed, debrisSpawned;
+        boolean portalPlayed, fallPlayed, impactPlayed, debrisSpawned;
         double lastFrontR;
 
         Strike(Strike73SyncPacket msg) {
@@ -104,8 +104,8 @@ public final class ClientStrike73 {
             }
         }
         if (s.hasCaster() && s.seconds(0) < 0.4) {
-            ClientImpactFx.play(NailSounds.STRIKE73_LAUNCH.get(), 1.0f, 0.95f);
-            s.launchPlayed = true;
+            double dist = mc.player.position().distanceTo(s.castPos());
+            ClientImpactFx.play(NailSounds.STRIKE73_LAUNCH.get(), 1.0f, (float) Math.max(0.12, 0.92 - dist / 1200.0));
         }
     }
 
@@ -119,24 +119,22 @@ public final class ClientStrike73 {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null || mc.player == null) { ACTIVE.clear(); return; }
+        if (mc.isPaused()) return;
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
 
         for (Strike s : ACTIVE.values()) {
+            s.clientTicks++;
             double t = s.seconds(0);
             double pt = s.portalSeconds(0);
             double dist = cam.distanceTo(s.target());
 
-            if (!s.launchPlayed && s.hasCaster() && t >= 0 && t < 0.4) {
-                s.launchPlayed = true;
-                ClientImpactFx.play(NailSounds.STRIKE73_LAUNCH.get(), 1.0f, (float) Math.max(0.25, 1.0 - dist / 2500.0));
-            }
             if (!s.portalPlayed && pt >= 0 && pt < 0.5) {
                 s.portalPlayed = true;
                 float v = (float) Math.max(0.25, 1.0 - dist / 4000.0);
                 ClientImpactFx.play(NailSounds.STRIKE73_PORTAL.get(), 1.0f, v);
                 if (s.hasCaster()) ClientShake.addNear(s.target(), 1.4, 800, 0.4, 3.0);
             }
-            if (!s.fallPlayed && pt >= Strike73Timeline.FALL_START_T && pt < Strike73Timeline.IMPACT_PORTAL_T + 0.1) {
+            if (!s.fallPlayed && pt >= Strike73Timeline.FALL_START_T && pt < Strike73Timeline.IMPACT_PORTAL_T) {
                 s.fallPlayed = true;
                 float v = (float) Math.max(0.20, 1.0 - dist / 3000.0);
                 ClientImpactFx.play(NailSounds.STRIKE73_FALL.get(), 1.0f, v);
@@ -168,8 +166,8 @@ public final class ClientStrike73 {
                 s.impactPlayed = true;
                 float vol = (float) Math.max(0.18, 1.0 - dist / 2400.0);
                 ClientImpactFx.play(dist < 450.0 * NailScale.S ? NailSounds.STRIKE73_IMPACT.get() : NailSounds.STRIKE73_IMPACT_FAR.get(), 1.0f, vol);
-                double amp = 7.0 * Math.max(0, 1 - dist / s.power().shakeRadius());
-                if (amp > 0.02) ClientShake.add(amp, 3.2, 1.4);
+                double amp = (Strike73Cinematic.isActive() ? 1.1 : 4.5) * Math.max(0, 1 - dist / s.power().shakeRadius());
+                if (amp > 0.02) ClientShake.add(amp, 1.5, 2.0);
             }
             if (!s.debrisSpawned && pt >= Strike73Timeline.IMPACT_PORTAL_T) {
                 s.debrisSpawned = true;
@@ -177,9 +175,6 @@ public final class ClientStrike73 {
             }
             if (pt > Strike73Timeline.IMPACT_PORTAL_T && pt < Strike73Timeline.FX_FADE_END_T + 8.0) {
                 frontParticles(level, s, pt - Strike73Timeline.IMPACT_PORTAL_T);
-            }
-            if (!mc.isPaused()) {
-                s.clientTicks++;
             }
         }
         ACTIVE.values().removeIf(s -> s.portalSeconds(0) > Strike73Timeline.FX_FADE_END_T + 10.0);
@@ -255,8 +250,8 @@ public final class ClientStrike73 {
             } else if (pT >= Strike73Timeline.IMPACT_PORTAL_T) {
                 double dt = pT - Strike73Timeline.IMPACT_PORTAL_T;
                 double imp = 1.5 * Math.exp(-dt / 0.35);
-                double entryFlash = 1.3 * Math.exp(-Math.pow((pT - Strike73Timeline.PENETRATION_END) / 0.16, 2));
-                intensity += (imp + entryFlash) * fall;
+                double pillar = 1.45 * Math.exp(-Math.pow((pT - Strike73Timeline.PILLAR_PEAK) / 0.27, 2));
+                intensity += (imp + pillar) * fall;
             }
             r += intensity * 1.00;
             g += intensity * 0.90;
@@ -278,9 +273,9 @@ public final class ClientStrike73 {
         }
         if (best != null) {
             double pt = best.portalSeconds(partialTick);
-            if (pt >= Strike73Timeline.IMPACT_PORTAL_T && pt < Strike73Timeline.PENETRATION_END + 0.19) {
-                double sinceEntry = pt - Strike73Timeline.PENETRATION_END;
-                double widthSec = sinceEntry < 0.0 ? 0.075 : 0.19;
+            if (pt >= Strike73Timeline.PILLAR_START && pt < Strike73Timeline.PILLAR_PEAK + 0.23) {
+                double sinceEntry = pt - Strike73Timeline.PILLAR_PEAK;
+                double widthSec = sinceEntry < 0.0 ? 0.10 : 0.23;
                 double pulse = 1.0 - Strike73Timeline.smooth(Math.abs(sinceEntry) / widthSec);
                 double reach = Strike73Cinematic.isActive() ? 1.0 : 1.0 - Strike73Timeline.smooth((bestDist - 34.0) / 420.0);
                 double a = 0.92 * pulse * reach;

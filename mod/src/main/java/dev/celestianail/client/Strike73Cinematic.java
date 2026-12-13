@@ -31,7 +31,7 @@ import java.lang.reflect.Method;
  */
 @Mod.EventBusSubscriber(modid = CelestiaNailMod.MODID, value = Dist.CLIENT)
 public final class Strike73Cinematic {
-    private static final double IMPACT_DISTANCE = 34.0;
+    private static final double IMPACT_DISTANCE = 42.0;
     private static final Method CAM_SET_POS;
     private static final Method CAM_SET_ROT;
     private static final Field CAM_DETACHED;
@@ -197,31 +197,32 @@ public final class Strike73Cinematic {
             return aimAt(cPos, lookAt, -3.0f * (float) (1.0 - u), 66.0 - 6.0 * u);
         }
 
-        // 从云洞切到落点全景，天钉出现前已经能看到地平线。
+        // 蓄势后半段一镜下摇，云洞沿画面上移，露出地平线。
         double skyRadius = pitR * 0.95 + 34.0;
-        if (portalT < 2.45) {
-            double u = Strike73Timeline.smooth(portalT / 2.45);
-            double r = skyRadius + 22.0 * u;
-            Vec3 cPos = safeCamPos(level, target.x + dirX * r, target.y + 16.0, target.z + dirZ * r,
-                    target.y, Heightmap.Types.MOTION_BLOCKING, 2.5);
-            return aimAt(cPos, portal.add(0, -38.0 * u, 0), 0f, Mth.lerp(u, 57.0, 64.0));
-        }
-
-        double advance = Strike73Timeline.smooth((portalT - 2.45) / 0.76);
+        double tilt = Strike73Timeline.smooth((portalT - 1.23) / 1.82);
+        double fallProgress = Strike73Timeline.clamp01((portalT - Strike73Timeline.FALL_START_T) / Strike73Timeline.FALL_DURATION);
+        double advance = Strike73Timeline.smooth((fallProgress - 0.91) / 0.09);
         double after = Math.max(0.0, portalT - Strike73Timeline.IMPACT_PORTAL_T);
-        double reveal = Strike73Timeline.smooth((after - 0.82) / 0.82);
-        double range = Mth.lerp(advance, skyRadius, IMPACT_DISTANCE) - 20.0 * reveal;
-        double shake = Math.sin(after * 75.0) * Math.max(0.0, 1.0 - after / 0.30) * 0.30;
-        Vec3 cPos = safeCamPos(level, target.x + dirX * range + shake * 0.55, impactCameraY + 27.0 * reveal + shake * 0.30,
+        double reveal = Strike73Timeline.smooth((after - 1.17) / 0.81);
+        double range = Mth.lerp(advance, skyRadius + 56.0 * tilt - 14.0 * fallProgress, IMPACT_DISTANCE) + 27.0 * reveal;
+        double shock = Math.sin(after * 54.0) * Math.exp(-after * 5.8);
+        double cameraY = Mth.lerp(advance, target.y + 16.0, impactCameraY) + 17.0 * reveal + shock * 0.38;
+        Vec3 cPos = safeCamPos(level, target.x + dirX * range, cameraY,
                 target.z + dirZ * range, target.y, Heightmap.Types.MOTION_BLOCKING, 1.7);
 
-        double aimHeight = Mth.lerp(advance, 125.0, 14.5);
-        double fallProgress = Strike73Timeline.clamp01((portalT - Strike73Timeline.FALL_START_T) / Strike73Timeline.FALL_DURATION);
-        double fallHeadroom = Math.sin(Math.PI * fallProgress);
-        aimHeight += 18.0 * fallHeadroom;
-        aimHeight -= 18.0 * reveal;
-        double fov = Mth.lerp(advance, 76.0, 60.0) + 12.0 * fallHeadroom;
-        return aimAt(cPos, target.add(0, aimHeight, 0), (float) (shake * 1.5), fov);
+        double groundAngle = Math.atan2(target.y - cPos.y, range);
+        double skyAngle = Math.atan2(portal.y - cPos.y, range);
+        double tipAngle = Math.atan2(target.y + Strike73Timeline.altitude(portalT) + 14.0 - cPos.y, range);
+        double closeAngle = Math.atan2(target.y + 14.0 + 8.0 * reveal - cPos.y, range);
+        // 穿云时保持地平线，触地才切低机位，避免镜头一直追着尖端。
+        double middle = Mth.lerp(tilt, skyAngle - 0.11, (skyAngle + groundAngle) * 0.5);
+        double angle = Mth.lerp(advance, middle, closeAngle);
+        double half = (skyAngle - groundAngle) * 0.5 + 0.068;
+        double wide = Math.toDegrees(2.0 * Math.atan(Math.tan(half) / 0.83));
+        double fov = Mth.lerp(advance, Mth.lerp(tilt, 57.0, Mth.clamp(wide, 60.0, 105.0)), 60.0);
+        angle = Math.max(angle, tipAngle - Math.atan(0.78 * Math.tan(Math.toRadians(fov * 0.5))));
+        Vec3 lookAt = target.add(0, cPos.y - target.y + range * Math.tan(angle), 0);
+        return aimAt(cPos, lookAt, (float) (shock * 0.90), fov + 6.0 * reveal);
     }
 
     private static Shot aimAt(Vec3 from, Vec3 to, float roll, double fov) {

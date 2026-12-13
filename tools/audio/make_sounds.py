@@ -4,7 +4,7 @@
 # 音效（时间都相对于触发时刻）：
 #   caller_lock   引导器锁定目标           立体声 1.8 s
 #   star_appear   高空星芒出现（t=0）        立体声 6 s
-#   charge        倒数积蓄（t=0 起，正好 10 s，7.2–8 s 有一段吸气式渐强）  立体声
+#   charge        倒数积蓄（t=0 起，正好 10 s，显形前风声渐强）  立体声
 #   reveal        光团收缩露出天钉（t=8）    立体声 3 s
 #   fall_roar     下落呼啸（t=8 起，2 s 时戛然而止，命中接上）  立体声
 #   sonic_boom    音爆（按马赫锥到达时刻）    立体声 4 s
@@ -140,115 +140,69 @@ def save(name, x, stereo=True, peak_db=-1.0, drive=1.0):
 
 # ---------------- 各个音效 ----------------
 def caller_lock():
-    d = 1.8; b = buf(d)
-    t = np.arange(secs(d)) / SR
-    chime = bell([1318.5, 1975.5, 2637.0, 3951.0], [1.0, 0.7, 0.45, 0.25], d, 2.2)
-    chime *= 1 + 0.08 * np.sin(2 * np.pi * 7 * t)
-    place(b, chime, 0.0, 0.5)
-    gong = pitch(load(169289, 0.0, 2.5, mono=True), 1.5)
-    place(b, fade(gong, 0.002, 0.4), 0.0, 0.5)
-    thump = sine(np.geomspace(95, 42, secs(0.35)), 0.35) * np.exp(-np.arange(secs(0.35)) / SR * 9)
-    place(b, thump, 0.0, 0.9)
-    save("caller_lock", reverb(b, 1.8, 0.28), peak_db=-4)
+    b = buf(1.8)
+    mark = bell([329.63, 494.4, 989.3, 1481.2], [0.5, 0.32, 0.18, 0.05], 1.8, 4.2)
+    place(b, fade(mark, 0.008), 0)
+    place(b, bp(load(118934, 0.87, 2.5), 100, 950), 0, 1.2)
+    save("caller_lock", fade(reverb(b, 1.3, 0.19)), peak_db=-10)
 
 def star_appear():
-    d = 6.0; b = buf(d)
-    hit = pitch(load(845165, 0.0, 6.0), 0.82)
-    place(b, fade(hit, 0.002, 1.0), 0.05, 0.9)
-    gong = pitch(load(169289, 0.0, 3.2, mono=True), 0.5)
-    place(b, fade(gong, 0.003, 1.5), 0.0, 0.55)
-    shimmer = hp(load(772279, 10.0, 15.5), 2200)
-    place(b, apply(shimmer, env(len(shimmer), [(0, 0), (0.25, 1), (3.5, 0.6), (5.5, 0)])), 0.1, 1.6)
-    sw = bp(noise(0.5), 300, 2500)
-    place(b, apply(sw, env(len(sw), [(0, 0), (0.35, 1), (0.5, 0)])), 0.0, 0.15)
-    save("star_appear", reverb(b, 3.2, 0.38), peak_db=-7)
+    b = buf(6)
+    place(b, lp(pitch(load(118934, 0.86, 4.8), 0.76), 1750), 0.0, 1.4)
+    place(b, fade(bp(load(772279, 5.6, 11.5), 700, 4100), 0.18, 2.4), 0.02, 0.59)
+    place(b, fade(bp(brown(4), 70, 530), 0.08, 3.6), 0.0, 0.55)
+    save("star_appear", fade(reverb(b, 2.9, 0.24)), peak_db=-9)
 
 def charge():
-    d = 10.0; n = secs(d); b = buf(d)
-    t = np.arange(n) / SR
-    f = 41.2 * (2 ** (np.clip(t / 9.6, 0, 1) ** 1.4))                       # E1 → E2
-    drone = saw(f, d) + 0.6 * saw(f * 1.5, d) + 0.35 * sine(f * 0.5, d)
-    dark, bright = lp(drone, 260), lp(drone, 2600)
-    k = np.clip(t / 9.0, 0, 1) ** 1.6
-    drone = (dark * (1 - k) + bright * k) * (0.08 + 0.92 * np.clip(t / 9.4, 0, 1) ** 2.0)
-    beat = 1 + 0.18 * np.sin(2 * np.pi * (0.8 + 3.2 * k) * t)             # 越来越快的颤动
-    place(b, np.stack([drone * beat, drone * (2 - beat)], 1), 0.0, 0.55)
-    bowl = load(573805, 22.0, 32.0)
-    place(b, apply(bowl, env(len(bowl), [(0, 0), (1.5, 0.25), (6.0, 0.4), (9.6, 0.8), (10, 0)])), 0.0, 0.7)
-    air = hp(noise(d), 3000)
-    place(b, apply(air, env(n, [(0, 0), (6, 0.02), (9.5, 0.08), (10, 0)])), 0.0, 1.0)
-    for tp, g in ((7.0, 1.0), (8.0, 1.3), (9.0, 1.6)):                    # 最后三秒的心跳式低频脉冲
-        p = sine(np.geomspace(80, 34, secs(0.7)), 0.7) * np.exp(-np.arange(secs(0.7)) / SR * 5)
-        p += lp(noise(0.7, False), 300) * np.exp(-np.arange(secs(0.7)) / SR * 14) * 0.5
-        place(b, p, tp, g)
-    sw = hp(noise(0.8), 1200)                                                # 7.2–8.0 吸气式渐强
-    place(b, apply(sw, env(len(sw), [(0, 0), (0.75, 0.6), (0.8, 0)]) ** 2), 7.2, 0.5)
-    b = apply(b, env(n, [(0, 1), (9.85, 1), (10, 0)]))
-    save("charge", reverb(b, 2.0, 0.25), peak_db=-3, drive=0)
+    d = 10.0
+    b = buf(d)
+    # 平稳的低音衬底，靠风和雷声渐强，显形后给下坠让出空间。
+    rumble = bp(brown(d, False), 33, 143)
+    place(b, rumble + 0.045 * sine(49, d) + 0.02 * sine(73.5, d), 0)
+    place(b, fade(lp(load(347562, 0.75, 8.5), 480), 0.4, 1.0), 0.22, 0.81)
+    place(b, fade(bp(load(772279, 8, 17), 830, 2750), 2.4, 1.3), 0.1, 0.46)
+    place(b, fade(bp(noise(1.18), 330, 1750), 1.05, 0.13), 6.8, 0.17)
+    b = apply(b, env(len(b), [(0, 0), (2, 0.18), (5.8, 0.46), (7.78, 1), (8.04, 0.26), (9.85, 0)]))
+    save("charge", fade(reverb(b, 1.45, 0.16)), peak_db=-8)
 
 def reveal():
-    d = 3.0; b = buf(d)
-    boom = pitch(load(118934, 0.85, 4.2), 1.15)
-    place(b, fade(boom, 0.002, 0.8), 0.0, 0.8)
-    flash = bell([2093, 3322, 4699, 6272, 7902], [1, 0.8, 0.6, 0.45, 0.3], d, 1.6)
-    place(b, flash, 0.0, 0.35)
-    tex = hp(load(772279, 30.0, 33.0), 3000)
-    place(b, apply(tex, env(len(tex), [(0, 1), (2.8, 0)])), 0.0, 1.4)
-    burst = hp(noise(0.25), 2500)
-    place(b, apply(burst, env(len(burst), [(0, 1), (0.25, 0)]) ** 3), 0.0, 0.5)
-    save("reveal", reverb(b, 2.6, 0.35), peak_db=-3)
+    b = buf(3)
+    place(b, bp(load(118934, 0.92, 3.9), 65, 2350), 0)
+    place(b, fade(bp(load(772279, 6.4, 9.1), 1500, 5000), 0.018, 1.75), 0, 0.65)
+    place(b, fade(bp(noise(0.42), 440, 3600), 0.023, 0.39), 0, 0.087)
+    save("reveal", fade(reverb(b, 1.84, 0.22)), peak_db=-8)
 
 def fall_roar():
-    d = 2.05; n = secs(d); b = buf(d)
-    w = pitch(load(623015, 0.0, 3.6), 1.7)
-    place(b, apply(w, env(len(w), [(0, 0.2), (1.9, 1.0), (2.2, 1.0)])), 0.0, 1.0)
-    jet = pitch(load(189446, 3.0, 7.0), 1.9)
-    place(b, apply(jet, env(len(jet), [(0, 0.1), (2.0, 0.8)])), 0.0, 0.7)
-    rum = lp(brown(d), 160)
-    place(b, apply(rum, env(n, [(0, 0.2), (2.0, 1.0)])), 0.0, 0.8)
-    crack = np.zeros((n, 2))                                                 # 等离子噼啪声，越来越密
-    for _ in range(420):
-        tt = 2.0 * np.sqrt(rng.uniform()); i = secs(tt)
-        if i + 400 >= n: continue
-        k = rng.integers(0, 2)
-        crack[i:i + 400, k] += rng.standard_normal(400) * np.exp(-np.arange(400) / 60) * rng.uniform(0.3, 1)
-    place(b, hp(crack, 2000), 0.0, 0.25)
-    b = apply(b, env(n, [(0, 1), (2.0, 1), (2.05, 0)]))
-    save("fall_roar", b, peak_db=-2)
+    b = buf(2.05)
+    place(b, bp(brown(2.05, False), 42, 170), 0, 1.8)
+    place(b, bp(noise(2.05), 140, 720), 0, 0.64)
+    place(b, fade(bp(noise(0.92), 690, 3350), 0.8, 0.12), 1.06, 0.16)
+    b = apply(b, env(len(b), [(0, 0), (0.25, 0.17), (1.5, 0.59), (1.91, 1), (2.02, 0)]))
+    save("fall_roar", b, peak_db=-6)
 
 def sonic_boom():
-    d = 4.0; b = buf(d)
-    f9 = load(668561, 1.80, 5.80)
-    place(b, fade(f9, 0.002, 0.8), 0.0, 1.0)
-    ac = load(437881, 2.0, 4.0)
-    place(b, fade(ac, 0.002, 0.5), 0.12, 0.45)
-    sub = sine(np.geomspace(60, 30, secs(1.2)), 1.2) * np.exp(-np.arange(secs(1.2)) / SR * 3)
-    place(b, sub, 0.13, 0.8)
-    save("sonic_boom", b, peak_db=-1)
+    b = buf(4)
+    place(b, fade(bp(load(668561, 1.80, 5.80), 55, 1650), 0.007, 1.7), 0)
+    place(b, fade(lp(load(476225, 0.08, 3.8), 340), 0.014, 2.2), 0.03, 0.4)
+    save("sonic_boom", fade(b), peak_db=-9)
 
 def impact_near():
-    d = 11.0; b = buf(d)
-    crack = noise(0.03); crack = apply(crack, env(len(crack), [(0, 1), (0.03, 0)]))
-    place(b, crack, 0.0, 0.9)
-    place(b, fade(load(259300, 0.0, 11.0), 0.001, 2.0), 0.0, 1.0)
-    place(b, fade(lp(load(741175, 0.0, 10.0), 4000), 0.002, 2.5), 0.02, 0.65)
-    place(b, fade(load(856174, 0.6, 4.0), 0.002, 1.0), 0.0, 0.9)
-    place(b, fade(load(845165, 0.0, 6.0), 0.002, 1.5), 0.0, 0.45)
-    place(b, fade(load(132929, 2.2, 7.5), 0.3, 1.0), 1.4, 0.75)            # 碎石落地
-    place(b, fade(load(560510, 3.3, 6.5), 0.2, 1.0), 2.0, 0.5)
-    place(b, fade(load(381645, 8.8, 12.0), 0.1, 0.8), 3.2, 0.45)
-    place(b, fade(load(381645, 19.8, 23.0), 0.1, 0.8), 5.6, 0.35)
-    save("impact_near", b, peak_db=-0.5, drive=1.3)
+    b = buf(11)
+    place(b, fade(lp(load(259300, 0, 8), 2600), 0.002, 4.6), 0, 0.86)
+    place(b, fade(bp(load(512243, 4.16, 5.32), 270, 4850), 0.002, 0.52), 0, 0.66)
+    place(b, fade(lp(load(856174, 0.58, 4.0), 124), 0.026, 1.9), 0, 0.53)
+    place(b, fade(bp(load(222521, 0.41, 2.9), 185, 1700), 0.05, 1.8), 0.13, 0.34)
+    place(b, fade(load(381645, 0.23, 4.0), 0.05, 1.2), 0.41, 1.23)
+    place(b, fade(lp(load(381645, 8.8, 12), 2100), 0.19, 1.33), 2.91, 0.55)
+    place(b, fade(lp(load(347562, 0.7, 9.5), 310), 0.51, 4.4), 1.26, 0.63)
+    save("impact_near", fade(b, 0.002, 1), peak_db=-1.9, drive=0.88)
 
 def impact_far():
-    d = 11.0; b = buf(d)
-    place(b, fade(load(476225, 0.0, 11.0), 0.001, 2.0), 0.0, 1.0)
-    place(b, fade(load(178182, 0.1, 11.1), 0.001, 2.0), 0.0, 0.8)
-    place(b, fade(load(324277, 0.15, 8.0), 0.001, 1.5), 0.05, 0.5)
-    b = lp(b, 2200)
-    rum = lp(brown(d), 90)
-    place(b, apply(rum, env(len(rum), [(0, 0), (0.2, 1), (6, 0.4), (11, 0)])), 0.0, 0.5)
-    save("impact_far", b, peak_db=-2, drive=1.2)
+    b = buf(11)
+    place(b, fade(load(476225, 0.05, 10.8), 0.016, 3.8), 0, 0.84)
+    place(b, fade(load(347562, 0.73, 9.9), 0.22, 3.9), 0.07, 0.62)
+    place(b, fade(lp(load(259300, 0, 9), 155), 0.075, 4.2), 0, 0.36)
+    save("impact_far", fade(lp(b, 640), 0.014, 1.2), peak_db=-4.1)
 
 def rise():
     d = 21.0; n = secs(d); b = buf(d, stereo=False)
@@ -259,10 +213,10 @@ def rise():
     place(b, fade(grind, 0.3, 0.6), 0.3, 0.7)
     # 地底低频：只留 90 Hz 以下的闷震（原来的航天飞机轰鸣录音和音高往上滑的锯齿波嗡鸣听着像飞机起飞，已去掉）
     rum = lp(brown(12.0, stereo=False), 90)
-    rum *= 1 + 0.35 * np.sin(2 * np.pi * 1.3 * np.arange(len(rum)) / SR)
+    rum *= 1 + 0.12 * np.sin(2 * np.pi * 0.37 * np.arange(len(rum)) / SR)
     place(b, apply(rum, env(len(rum), [(0, 0), (1.0, 0.6), (3.0, 1.0), (7, 0.35), (12, 0)])), 0.0, 3.5)
     bowl = load(573805, 30.0, 51.0, mono=True)
-    place(b, apply(bowl, env(len(bowl), [(0, 0), (3, 0.5), (18, 0.6), (21, 0.2)])), 0.0, 0.8)
+    place(b, apply(bowl, env(len(bowl), [(0, 0), (3, 0.5), (18, 0.6), (21, 0.2)])), 0.0, 0.38)
     # 3–20 s 晶体和声：音高不动，只是一层层亮起来；用的是悬浮嗡鸣同一组音（55 Hz 低音 + 220 Hz 钟声泛音），停稳后无缝接上
     am = 0.8 + 0.2 * np.sin(2 * np.pi * t / 6.0)
     low = np.sin(2 * np.pi * 55 * t) + 0.6 * np.sin(2 * np.pi * 82.5 * t) + 0.35 * np.sin(2 * np.pi * 110 * t)
@@ -271,7 +225,7 @@ def rise():
         e = env(n, [(0, 0), (t_in, 0), (t_in + 4, 1), (19, 1), (21, 0.7)])
         for base, amp in ((220.0, 0.55), (220.25, 0.45)):
             f = round(base * ratio * 12) / 12
-            place(b, np.sin(2 * np.pi * f * t + rng.uniform(0, 6.28)) * e, 0.0, a * amp * 0.42)
+            place(b, np.sin(2 * np.pi * f * t + rng.uniform(0, 6.28)) * e, 0.0, a * amp * 0.21)
     shimmer = hp(load(772279, 30.0, 43.0, mono=True), 2500)
     place(b, apply(shimmer, env(len(shimmer), [(0, 0), (4, 0.6), (11, 1.0), (13, 0.7)])), 8.0, 0.7)
     # 3 s 挣脱炸开
@@ -283,11 +237,9 @@ def rise():
     place(b, fade(load(381645, 20.0, 23.0, mono=True), 0.1, 0.8), 5.2, 0.35)
     for t0, tt, g in ((13.0, 7.4, 0.3), (25.0, 9.8, 0.22), (16.0, 12.6, 0.15)):   # 天钉越升越高，掉下来的碎石越来越远、越来越稀
         place(b, lp(fade(load(381645, t0, t0 + 2.5, mono=True), 0.1, 0.8), 2500), tt, g)
-    gong = pitch(load(169289, 0.0, 2.2, mono=True), 0.75)                      # 20 s 停稳
-    place(b, fade(gong, 0.003, 0.6), 19.6, 0.55)
-    ping = bell([1567.98, 2349.3, 3135.96], [1, 0.6, 0.35], 1.4, 2.4)
-    place(b, ping, 19.65, 0.25)
-    save("rise", b, stereo=False, peak_db=-1, drive=0.6)
+    settle = bell([110, 220, 329.63, 494.4], [1, 0.56, 0.30, 0.13], 1.4, 2.4)
+    place(b, fade(settle, 0.115, 0.36), 19.6, 0.14)
+    save("rise", fade(b, 0.012, 0.88), stereo=False, peak_db=-3, drive=0.54)
 
 def hover_loop():
     d = 12.0; n = secs(d); b = np.zeros(n)
@@ -303,9 +255,9 @@ def hover_loop():
     for base, amp in ((220.0, 0.55), (220.25, 0.45)):                     # 两个略微失谐的 220 Hz → 0.25 Hz 拍频
         for ratio, a in ((1.0, 1.0), (2.71, 0.45), (5.15, 0.2), (8.17, 0.08)):
             f = round(base * ratio * 12) / 12                                    # 量化到 1/12 Hz，保证 12 s 整周期
-            b += a * amp * np.sin(2 * np.pi * f * t) * 0.6
-    b += looped(hp(load(772279, 30.0, 43.5), 2500)) * 0.6
-    save("hover_loop", b, stereo=False, peak_db=-6, drive=0)
+            b += a * amp * np.sin(2 * np.pi * f * t) * 0.17
+    b += looped(bp(load(772279, 30.0, 43.5), 990, 3950)) * 0.37
+    save("hover_loop", b, stereo=False, peak_db=-16, drive=0)
 
 for fn in (caller_lock, star_appear, charge, reveal, fall_roar, sonic_boom, impact_near, impact_far, rise, hover_loop):
     fn()

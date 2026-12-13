@@ -18,10 +18,13 @@ public final class Strike73Timeline {
     public static final double FALL_START_T = 3.05;
     public static final double FALL_DURATION = 0.40;
     public static final double IMPACT_PORTAL_T = 3.45;       // FALL_START_T + FALL_DURATION
-    public static final double PENETRATION_END = IMPACT_PORTAL_T + 0.20;
-    public static final double IMPACT_FRAMES_END = IMPACT_PORTAL_T + 0.31;
-    public static final double FX_FADE_END_T = 5.85;         // 强光与光柱完全散尽
-    public static final double CINEMATIC_END_T = 5.45;       // 运镜在白闪淡出时归还视角
+    // 原片约 15.40 s 触地，16.20 s 先出细光，16.55 s 主柱吞没钉冠。
+    public static final double IMPACT_FRAMES_END = IMPACT_PORTAL_T + 0.35;
+    public static final double PILLAR_START = IMPACT_PORTAL_T + 0.78;
+    public static final double PILLAR_PEAK = IMPACT_PORTAL_T + 1.19;
+    public static final double PENETRATION_END = IMPACT_PORTAL_T + 1.26;
+    public static final double FX_FADE_END_T = IMPACT_PORTAL_T + 2.40;
+    public static final double CINEMATIC_END_T = IMPACT_PORTAL_T + 2.00;
 
     /** 云涡高度（地表上方米数，高于 ClientFlashLight.CLOUD_HEIGHT = 260）。 */
     public static final double PORTAL_ALTITUDE = 320.0;
@@ -62,8 +65,12 @@ public final class Strike73Timeline {
 
     /** 接触地面后继续下沉，直到全高约 43.36 × S 的钉身完全沉入地表。 */
     public static double penetrationDepth(double portalT) {
-        double u = clamp01((portalT - IMPACT_PORTAL_T) / (PENETRATION_END - IMPACT_PORTAL_T));
-        return 46.0 * NailScale.S * u * (1.35 - 0.35 * u);
+        double dt = portalT - IMPACT_PORTAL_T;
+        // 先急停，钉冠在飞石中短暂停留，最后一段随主光柱下沉。
+        double entry = 1.0 - Math.pow(1.0 - clamp01(dt / 0.50), 3.0);
+        double settle = smooth(dt / 1.10);
+        double sink = smooth((portalT - PILLAR_START - 0.23) / (PENETRATION_END - PILLAR_START - 0.23));
+        return NailScale.S * (18.5 * entry + 2.5 * settle + 25.0 * sink);
     }
 
     public static double shaftWidthScale(StrikePower power) {

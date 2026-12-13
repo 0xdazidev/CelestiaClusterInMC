@@ -39,6 +39,7 @@ public final class ClientSetup {
     /** 圣土化的透镜着色器（assets/celestianail/shaders/core/sanct_lens.*）。 */
     @SubscribeEvent
     public static void registerShaders(net.minecraftforge.client.event.RegisterShadersEvent event) throws java.io.IOException {
+        dev.celestianail.client.render.Strike73Effects.registerShaders(event);
         event.registerShader(new net.minecraft.client.renderer.ShaderInstance(event.getResourceProvider(), CelestiaNailMod.id("sanct_lens"),
                 com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX), s -> SanctifiedOverlay.lensShader = s);
         // 灾变的烟尘着色器（storm.*）：龙卷风的漏斗云、云盘、沙尘 / 雪幕 / 雾海
